@@ -1,0 +1,67 @@
+{
+  "name": "Solar Plant User Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "solar-analysis",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cd32c84c-8925-4dd6-9937-7597ba43a1a7",
+      "name": "Webhook",
+      "webhookId": "62e2cd29-f59d-4c15-8449-c7a1f23cce91"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/agent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  prompt: $json.body.prompt\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b126149f-5945-404e-8a5e-a5aa822dd40e",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "cb6c573a-e440-47d5-9b97-77dcf4a3f03c",
+  "meta": {
+    "instanceId": "a1cc449446a8d800ce456e247ec4f540134e96472c64ff27e19dcfecc92b0750"
+  },
+  "nodeGroups": [],
+  "id": "B6NwHdEr0hrPwqy2",
+  "tags": []
+}

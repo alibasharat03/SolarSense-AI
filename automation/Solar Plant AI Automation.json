@@ -1,0 +1,323 @@
+{
+  "name": "Solar Plant AI Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -384,
+        -160
+      ],
+      "id": "471fb4a5-bd2f-4e9b-b789-0ed4a76c67ff",
+      "name": "Automatic Monitoring"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        128
+      ],
+      "id": "d4ccf347-b8dc-4608-a4d3-61fa5253e89b",
+      "name": "\tManual Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/sensor-data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        -16
+      ],
+      "id": "4b470b3a-61ee-423d-9b13-8e0e8f5029b8",
+      "name": "Get Sensor Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/agent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  prompt: `Analyze this detected solar plant anomaly.\n\n  Irradiation: ${$('Get Sensor Data').first().json.IRRADIATION}\n  Ambient temperature: ${$('Get Sensor Data').first().json.AMBIENT_TEMPERATURE}\n  Module temperature: ${$('Get Sensor Data').first().json.MODULE_TEMPERATURE}\n  Actual AC power: ${$('Get Sensor Data').first().json.AC_POWER}\n\n  Anomaly detected: ${$json.is_anomaly}\n  Anomaly score: ${$json.anomaly_score}\n\n  Anomaly detection has already been performed.\n  Do not call the anomaly detection tool again.\n  Predict expected power, identify possible causes\n  using the knowledge base and provide recommendations.`\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "465f7e2d-108d-4489-948d-6ec77a329fd3",
+      "name": "AI Performance Analysis"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/check-anomaly",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  IRRADIATION: $json.IRRADIATION,\n  AMBIENT_TEMPERATURE: $json.AMBIENT_TEMPERATURE,\n  MODULE_TEMPERATURE: $json.MODULE_TEMPERATURE,\n  AC_POWER: $json.AC_POWER\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        -16
+      ],
+      "id": "aaa0f7d6-593c-4c90-9c9e-a89849a10dcd",
+      "name": "\tCheck Anomaly"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "415dbfa9-bdcd-4ff5-ba08-ec3abaa3e35a",
+              "leftValue": "={{ $json.is_anomaly }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        -16
+      ],
+      "id": "1f225135-60c7-4a50-9f18-ad68345a0cde",
+      "name": "Is Anomaly Detected?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ac5b29eb-d8e0-4c26-88c7-3129f6ab2ad9",
+              "name": "status",
+              "value": "ANOMALY DETECTED",
+              "type": "string"
+            },
+            {
+              "id": "e0ad6526-a6e4-496f-8005-d183275aec07",
+              "name": "=message",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            },
+            {
+              "id": "dadef511-43f0-4e3e-a69b-3151f59b44ee",
+              "name": "=timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "5bbf9522-9351-4616-974f-c8c235852863",
+              "name": "=anomaly_score",
+              "value": "={{ $('\tCheck Anomaly').item.json.anomaly_score }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        848,
+        -96
+      ],
+      "id": "f8b8ac11-fadc-42ce-b555-a9ce313806f3",
+      "name": "Generate Alert"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7d731902-cde3-406b-b5bd-cf2fe2bac10f",
+              "name": "status",
+              "value": "\tNORMAL",
+              "type": "string"
+            },
+            {
+              "id": "6259c8c3-25bb-405f-ab34-3b5e36b45bcb",
+              "name": "message",
+              "value": "No anomaly detected.",
+              "type": "string"
+            },
+            {
+              "id": "e988b685-beb9-47ee-8ee9-d05709c72132",
+              "name": "=timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        640,
+        96
+      ],
+      "id": "0a379466-a4c1-4bb5-9a20-ff6ba16d31eb",
+      "name": "Normal Status"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/alerts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1008,
+        -96
+      ],
+      "id": "72bc851c-d7f2-4b78-9518-d090a5239e80",
+      "name": "Save Alert"
+    }
+  ],
+  "pinData": {
+    "\tCheck Anomaly": [
+      {
+        "json": {
+          "is_anomaly": true,
+          "anomaly_score": -0.15
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Automatic Monitoring": {
+      "main": [
+        [
+          {
+            "node": "Get Sensor Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\tManual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Sensor Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sensor Data": {
+      "main": [
+        [
+          {
+            "node": "\tCheck Anomaly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Performance Analysis": {
+      "main": [
+        [
+          {
+            "node": "Generate Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\tCheck Anomaly": {
+      "main": [
+        [
+          {
+            "node": "Is Anomaly Detected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Anomaly Detected?": {
+      "main": [
+        [
+          {
+            "node": "AI Performance Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Alert": {
+      "main": [
+        [
+          {
+            "node": "Save Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "baf017fd-95cf-4e7c-918e-4966e3146191",
+  "meta": {
+    "instanceId": "a1cc449446a8d800ce456e247ec4f540134e96472c64ff27e19dcfecc92b0750"
+  },
+  "nodeGroups": [],
+  "id": "aQRiB7BuIOMRCtmz",
+  "tags": []
+}

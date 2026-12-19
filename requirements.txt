@@ -1,0 +1,8 @@
+google-genai
+openai
+python-dotenv
+pydantic
+pandas
+numpy
+scikit-learn
+joblib

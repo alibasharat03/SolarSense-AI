@@ -1,0 +1,12 @@
+
+Dust accumulation on solar panels can reduce sunlight absorption and decrease power generation.
+
+High solar module temperatures can reduce photovoltaic efficiency and power output.
+
+Partial shading from trees or nearby buildings can significantly reduce solar power generation.
+
+Inverter faults can cause unexpected reductions in AC power output.
+
+When an inverter underperforms, review sensor readings, inverter monitoring logs and visible panel conditions.
+
+An anomaly detected by a machine learning model indicates unusual behavior but does not necessarily confirm an equipment fault.
