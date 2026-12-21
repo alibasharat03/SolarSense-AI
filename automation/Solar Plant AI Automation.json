@@ -30,12 +30,21 @@
         128
       ],
       "id": "d4ccf347-b8dc-4608-a4d3-61fa5253e89b",
-      "name": "\tManual Trigger"
+      "name": "Manual Trigger"
     },
     {
       "parameters": {
         "url": "http://127.0.0.1:8000/sensor-data",
-        "options": {}
+        "options": {
+          "timeout": 165000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -44,7 +53,13 @@
         -16
       ],
       "id": "4b470b3a-61ee-423d-9b13-8e0e8f5029b8",
-      "name": "Get Sensor Data"
+      "name": "Get Sensor Data",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SolarSenseAPI001",
+          "name": "SolarSense API"
+        }
+      }
     },
     {
       "parameters": {
@@ -52,8 +67,17 @@
         "url": "http://127.0.0.1:8000/agent",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "=\n{{ JSON.stringify({\n  prompt: `Analyze this detected solar plant anomaly.\n\n  Irradiation: ${$('Get Sensor Data').first().json.IRRADIATION}\n  Ambient temperature: ${$('Get Sensor Data').first().json.AMBIENT_TEMPERATURE}\n  Module temperature: ${$('Get Sensor Data').first().json.MODULE_TEMPERATURE}\n  Actual AC power: ${$('Get Sensor Data').first().json.AC_POWER}\n\n  Anomaly detected: ${$json.is_anomaly}\n  Anomaly score: ${$json.anomaly_score}\n\n  Anomaly detection has already been performed.\n  Do not call the anomaly detection tool again.\n  Predict expected power, identify possible causes\n  using the knowledge base and provide recommendations.`\n}) }}\n",
-        "options": {}
+        "jsonBody": "=\n{{ JSON.stringify({\n  reading: $(\"Get Sensor Data\").first().json,\n  prompt: `Analyze this detected solar plant anomaly.\n\n  Irradiation: ${$('Get Sensor Data').first().json.IRRADIATION}\n  Ambient temperature: ${$('Get Sensor Data').first().json.AMBIENT_TEMPERATURE}\n  Module temperature: ${$('Get Sensor Data').first().json.MODULE_TEMPERATURE}\n  Actual AC power: ${$('Get Sensor Data').first().json.AC_POWER}\n\n  Anomaly detected: ${$json.is_anomaly}\n  Anomaly score: ${$json.anomaly_score}\n\n  Anomaly detection has already been performed.\n  Do not call the anomaly detection tool again.\n  Predict expected power, identify possible causes\n  using the knowledge base and provide recommendations.`\n}) }}\n",
+        "options": {
+          "timeout": 165000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -62,7 +86,13 @@
         -96
       ],
       "id": "465f7e2d-108d-4489-948d-6ec77a329fd3",
-      "name": "AI Performance Analysis"
+      "name": "AI Performance Analysis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SolarSenseAPI001",
+          "name": "SolarSense API"
+        }
+      }
     },
     {
       "parameters": {
@@ -71,7 +101,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "=\n{{ JSON.stringify({\n  IRRADIATION: $json.IRRADIATION,\n  AMBIENT_TEMPERATURE: $json.AMBIENT_TEMPERATURE,\n  MODULE_TEMPERATURE: $json.MODULE_TEMPERATURE,\n  AC_POWER: $json.AC_POWER\n}) }}\n",
-        "options": {}
+        "options": {
+          "timeout": 165000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -80,7 +119,13 @@
         -16
       ],
       "id": "aaa0f7d6-593c-4c90-9c9e-a89849a10dcd",
-      "name": "\tCheck Anomaly"
+      "name": "Check Anomaly",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SolarSenseAPI001",
+          "name": "SolarSense API"
+        }
+      }
     },
     {
       "parameters": {
@@ -128,20 +173,20 @@
             },
             {
               "id": "e0ad6526-a6e4-496f-8005-d183275aec07",
-              "name": "=message",
+              "name": "message",
               "value": "={{ $json.response }}",
               "type": "string"
             },
             {
               "id": "dadef511-43f0-4e3e-a69b-3151f59b44ee",
-              "name": "=timestamp",
+              "name": "timestamp",
               "value": "={{ $now.toISO() }}",
               "type": "string"
             },
             {
               "id": "5bbf9522-9351-4616-974f-c8c235852863",
-              "name": "=anomaly_score",
-              "value": "={{ $('\tCheck Anomaly').item.json.anomaly_score }}",
+              "name": "anomaly_score",
+              "value": "={{ $('Check Anomaly').item.json.anomaly_score }}",
               "type": "number"
             }
           ]
@@ -164,7 +209,7 @@
             {
               "id": "7d731902-cde3-406b-b5bd-cf2fe2bac10f",
               "name": "status",
-              "value": "\tNORMAL",
+              "value": "NORMAL",
               "type": "string"
             },
             {
@@ -175,7 +220,7 @@
             },
             {
               "id": "e988b685-beb9-47ee-8ee9-d05709c72132",
-              "name": "=timestamp",
+              "name": "timestamp",
               "value": "={{ $now.toISO() }}",
               "type": "string"
             }
@@ -199,7 +244,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {}
+        "options": {
+          "timeout": 165000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -208,19 +262,16 @@
         -96
       ],
       "id": "72bc851c-d7f2-4b78-9518-d090a5239e80",
-      "name": "Save Alert"
-    }
-  ],
-  "pinData": {
-    "\tCheck Anomaly": [
-      {
-        "json": {
-          "is_anomaly": true,
-          "anomaly_score": -0.15
+      "name": "Save Alert",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SolarSenseAPI001",
+          "name": "SolarSense API"
         }
       }
-    ]
-  },
+    }
+  ],
+  "pinData": {},
   "connections": {
     "Automatic Monitoring": {
       "main": [
@@ -233,7 +284,7 @@
         ]
       ]
     },
-    "\tManual Trigger": {
+    "Manual Trigger": {
       "main": [
         [
           {
@@ -248,7 +299,7 @@
       "main": [
         [
           {
-            "node": "\tCheck Anomaly",
+            "node": "Check Anomaly",
             "type": "main",
             "index": 0
           }
@@ -266,7 +317,7 @@
         ]
       ]
     },
-    "\tCheck Anomaly": {
+    "Check Anomaly": {
       "main": [
         [
           {
@@ -307,15 +358,11 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": true
-  },
-  "versionId": "baf017fd-95cf-4e7c-918e-4966e3146191",
-  "meta": {
-    "instanceId": "a1cc449446a8d800ce456e247ec4f540134e96472c64ff27e19dcfecc92b0750"
   },
   "nodeGroups": [],
   "id": "aQRiB7BuIOMRCtmz",
