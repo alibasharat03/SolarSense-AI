@@ -74,7 +74,7 @@ globalThis.fetch = async (url, init) => {
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
   );
   assert.equal(init.headers["x-goog-api-key"], key);
-  assert.equal(init.redirect, "error");
+  assert.equal(init.redirect, "manual");
   const body = JSON.parse(init.body);
   assert.ok(body.systemInstruction.parts[0].text.includes("Partial shading"));
   assert.deepEqual(
@@ -92,7 +92,7 @@ globalThis.fetch = async (url, init) => {
   });
 };
 assert.deepEqual(await (await post()).json(), { text: "Test answer" });
-for (const code of [400, 403, 429, 500]) {
+for (const code of [302, 400, 403, 429, 500]) {
   globalThis.fetch = async () => new Response(key, { status: code });
   const r = await post();
   assert.equal(r.status, code === 429 ? 429 : 502);
@@ -104,7 +104,7 @@ globalThis.fetch = async () => {
   throw Error(key);
 };
 assert.equal((await post()).status, 502);
-for (let i = 0; i < 5; i++) await post();
+for (let i = 0; i < 4; i++) await post();
 assert.equal((await post()).status, 429);
 console.log(
   "Worker assets, status, identity, origin, request limits, Gemini payload, redaction and throttling passed.",
