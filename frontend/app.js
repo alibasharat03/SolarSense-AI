@@ -541,6 +541,7 @@ export function mount(root, data, bridge = null) {
     return `<div class="card"><div class="row"><div>${section(gemini ? "Ask Gemini" : "Solar knowledge search", intro)}</div><button data-do="clear" class="plain" ${busy ? "disabled" : ""}>Clear chat</button></div>
   ${mode === "signin" ? '<a class="btn space" target="_top" href="/signin-with-chatgpt?return_to=%2F%23assistant">Sign in for Gemini</a>' : ""}
   <div class="quick">${["How does shading affect output?", "What can cause low power?", "Does high temperature matter?"].map((s) => `<button class="plain" data-question="${s}">${s}</button>`).join("")}</div>
+  ${local && gemini ? `<details><summary>Solar notes cited by Gemini</summary><ol class="prose">${data.notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("")}</ol></details>` : ""}
   <div class="messages" aria-live="polite">${messages.map((m) => `<div class="message ${m.role === "user" ? "mine" : ""}">${escapeHTML(m.content)}</div>`).join("") || `<div class="empty">${icon("bot")}<p>Choose a question above or type your own.</p></div>`}${busy ? `<div class="message">${gemini ? "Waiting for Gemini…" : "Searching…"}</div>` : ""}</div>
   ${error ? notice(error) : ""}<form class="ask" id="ask"><input name="question" maxlength="4000" placeholder="Ask about solar performance…" aria-label="Your question" required><button class="btn" ${busy ? "disabled" : ""}>${icon("send")}Send</button></form></div>`;
   }
@@ -679,6 +680,12 @@ export function mount(root, data, bridge = null) {
             : response.status === 401
               ? "Sign in again to use Gemini."
               : "Gemini is unavailable.";
+        const failure = await response.json().catch(() => null);
+        if (
+          response.status === 502 &&
+          /^[a-z0-9 ]{2,64}$/.test(failure?.reason || "")
+        )
+          error = "Gemini is unavailable (" + failure.reason + ").";
         throw Error();
       }
       const reply = await response.json();
@@ -838,12 +845,24 @@ export function mount(root, data, bridge = null) {
         if (busy || !local || mode !== "gemini" || !report?.model) return;
         navigate(2);
         ask(
-          "Explain this solar reading in dataset units. Give possible causes and next checks. " +
-            JSON.stringify(
-              Object.fromEntries(keys.map((key, i) => [key, form[i]])),
-            ) +
-            " ML result " +
-            JSON.stringify(report.model),
+          "Explain the power gap and suggest checks. " +
+            "Actual AC power is " +
+            report.model.actual_ac_power +
+            " versus " +
+            report.model.expected_ac_power +
+            " expected (dataset units). " +
+            "Irradiation is " +
+            form[0] +
+            ", ambient temperature " +
+            form[1] +
+            " °C and module temperature " +
+            form[2] +
+            " °C. " +
+            "The model " +
+            (report.model.is_anomaly ? "flagged" : "did not flag") +
+            " this reading (score " +
+            report.model.anomaly_score.toPrecision(5) +
+            ").",
         );
         return;
       case "clear":
