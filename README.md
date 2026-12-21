@@ -2,9 +2,9 @@
 
 SolarSense replays historical solar plant measurements, predicts expected AC power, flags statistical outliers and records automated alerts. The interactive dashboard combines power trends, manual analysis, a solar assistant, alert history and filters for inspecting individual readings. No physical plant is connected.
 
-**[Open the live SolarSense AI demo](https://solarsense-ai.trimgrackle32.chatgpt.site)** · [Run the full stack](#quick-start) · [Architecture](#architecture)
+**[Run SolarSense](#quick-start)** · [Architecture](#architecture) · [Gemini setup](#hosted-gemini-assistant)
 
-The public dashboard runs both trained ML models in your browser and uses historical flags for alerts. [Open the assistant](https://solarsense-ai.trimgrackle32.chatgpt.site/#assistant) to see which mode is available. Local search works without an account. When the host enables Gemini, signed-in visitors can ask questions or explicitly send a prediction to Google for explanation. Full Streamlit deployments also support LangGraph, vector retrieval, FastAPI and n8n.
+The public dashboard runs both trained ML models in your browser and uses historical flags for alerts. Select **AI assistant** to see which mode is available. Local search works without an account. When the host enables Gemini, signed-in visitors can ask questions or explicitly send a prediction to Google for explanation. Full Streamlit deployments also support LangGraph, vector retrieval, FastAPI and n8n.
 
 Try **Dashboard → Flagged readings → Inspect → Analyze reading**. The selected row fills the sensor form. Submit it, compare actual and expected output, then change one input to see how the prediction changes. Use the date selector and inverter filter to narrow the dashboard. In the chart, choose a legend item to hide a series, or use the left and right keys to inspect individual points.
 
