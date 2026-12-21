@@ -55,6 +55,8 @@ async function answer(req, env, key) {
   calls.push(now);
   const model = env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   if (!/^gemini-[a-z0-9.-]+$/.test(model)) return json({}, 503);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -62,8 +64,8 @@ async function answer(req, env, key) {
         ":generateContent",
       {
         method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(25000),
+        redirect: "manual",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents,
@@ -80,17 +82,48 @@ async function answer(req, env, key) {
         }),
       },
     );
-    if (!response.ok) return json({}, response.status === 429 ? 429 : 502);
+    if (!response.ok) {
+      // Record only a numeric status and a fixed label, never headers or input.
+      const failure = await response.json().catch(() => null);
+      const message = failure?.error?.message || "";
+      const reason = /location|region|country/i.test(message)
+        ? "region"
+        : /billing|quota/i.test(message)
+          ? "quota"
+          : /API key/i.test(message)
+            ? "credential"
+            : /model/i.test(message)
+              ? "model"
+              : "provider";
+      console.warn("SolarSense: Gemini HTTP " + response.status + " " + reason);
+      return json(
+        { reason: reason + " " + response.status },
+        response.status === 429 ? 429 : 502,
+      );
+    }
     const parts = (await response.json()).candidates?.[0]?.content?.parts;
     const text = parts
       ?.filter((p) => !p.thought && typeof p.text === "string")
       .map((p) => p.text)
       .join("")
       .trim();
-    if (!text || text.includes(key)) return json({}, 502);
+    if (!text || text.includes(key)) {
+      console.warn("SolarSense: Gemini returned no usable text");
+      return json({ reason: "empty reply" }, 502);
+    }
     return json({ text });
-  } catch {
-    return json({}, 502);
+  } catch (err) {
+    const kind = controller.signal.aborted
+      ? "timeout"
+      : err instanceof SyntaxError
+        ? "response format"
+        : err instanceof TypeError
+          ? "request"
+          : "transport";
+    console.warn("SolarSense: Gemini " + kind + " failed");
+    return json({ reason: kind }, 502);
+  } finally {
+    clearTimeout(timer);
   }
 }
 export default {
