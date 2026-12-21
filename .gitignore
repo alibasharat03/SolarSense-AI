@@ -1,5 +1,16 @@
 .venv/
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.coverage
+data/alerts.jsonl
+*.sqlite*
+node_modules/
+.n8n/
+dist/

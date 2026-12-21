@@ -2,13 +2,14 @@
 from agents.langgraph_agent import run_agent
 
 
-while True:
+if __name__ == "__main__":
+    while True:
 
-    user_prompt = input("\nYou: ")
+        user_prompt = input("\nYou: ")
 
-    if user_prompt.lower().strip() in ["exit", "quit"]:
-        break
+        if user_prompt.lower().strip() in ["exit", "quit"]:
+            break
 
-    response = run_agent(user_prompt)
+        response = run_agent(user_prompt)
 
-    print("\nAgent:", response)
+        print("\nAgent:", response)
