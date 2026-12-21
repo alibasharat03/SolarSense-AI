@@ -21,7 +21,7 @@ def wait_for(session, url, process):
         try:
             if session.get(url, timeout=2).ok:
                 return
-        except requests.ConnectionError:
+        except (requests.ConnectionError, requests.Timeout):
             pass
         time.sleep(0.5)
     raise TimeoutError(url)
