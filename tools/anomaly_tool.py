@@ -1,9 +1,9 @@
+from functools import lru_cache
+from pathlib import Path
 
-import joblib
 import pandas as pd
 
-from pathlib import Path
-from functools import lru_cache
+from tools.models import load_verified, validate
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
@@ -13,14 +13,14 @@ MODEL_PATH = BASE_DIR / "models" / "isolation_forest.joblib"
 # Model caching and lazy loading
 @lru_cache(maxsize=1)
 def load_model():
-    return joblib.load(MODEL_PATH)
+    return load_verified(MODEL_PATH)
 
 
 def detect_anomaly(
     irradiation: float,
     ambient_temperature: float,
     module_temperature: float,
-    ac_power: float
+    ac_power: float,
 ) -> dict:
     """
     Detect abnormal solar inverter behavior
@@ -38,19 +38,22 @@ def detect_anomaly(
     """
 
     # 1. Input validation
-    if irradiation <= 0:
-        raise ValueError("Detection requires positive irradiation.")
+    validate(irradiation, ambient_temperature, module_temperature, ac_power)
 
     # 2. Model loading
     model = load_model()
 
     # 3. Feature transformation
-    features = pd.DataFrame([{
-        "IRRADIATION": irradiation,
-        "AMBIENT_TEMPERATURE": ambient_temperature,
-        "MODULE_TEMPERATURE": module_temperature,
-        "AC_POWER": ac_power
-    }])
+    features = pd.DataFrame(
+        [
+            {
+                "IRRADIATION": irradiation,
+                "AMBIENT_TEMPERATURE": ambient_temperature,
+                "MODULE_TEMPERATURE": module_temperature,
+                "AC_POWER": ac_power,
+            }
+        ]
+    )
 
     # 4. Model inference
     prediction = model.predict(features)[0]
@@ -64,6 +67,6 @@ def detect_anomaly(
     return {
         "actual_ac_power": ac_power,
         "is_anomaly": is_anomaly,
-        "anomaly_score": round(float(score), 4),
-        "status": "ANOMALY" if is_anomaly else "NORMAL"
+        "anomaly_score": float(score),
+        "status": "ANOMALY" if is_anomaly else "NORMAL",
     }
