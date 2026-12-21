@@ -1,0 +1,94 @@
+name: solarsense
+x-python: &python
+  build: .
+  image: solarsense-python:local
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-n8n: &n8n
+  image: n8nio/n8n:2.50.16
+  security_opt: ["no-new-privileges:true"]
+  volumes:
+    - workflows:/home/node/.n8n
+
+x-n8n-env: &n8n-env
+  N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run scripts/init_env.py first}
+  N8N_DIAGNOSTICS_ENABLED: "false"
+  N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+  N8N_TEMPLATES_ENABLED: "false"
+  N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+  N8N_UNVERIFIED_PACKAGES_ENABLED: "false"
+  N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+  EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+  EXECUTIONS_DATA_SAVE_ON_ERROR: none
+  EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+  GENERIC_TIMEZONE: UTC
+
+services:
+  api:
+    <<: *python
+    environment:
+      SOLAR_API_KEY: ${SOLAR_API_KEY:?Run scripts/init_env.py first}
+      SOLAR_ALERT_FILE: /state/alerts.jsonl
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
+    volumes: [alerts:/state]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  provision:
+    <<: *n8n
+    entrypoint: ["node", "/srv/scripts/provision.mjs"]
+    environment:
+      <<: *n8n-env
+      SOLAR_API_URL: http://api:8000
+      SOLAR_API_KEY: ${SOLAR_API_KEY:?Missing service key}
+      SOLAR_WEBHOOK_KEY: ${SOLAR_WEBHOOK_KEY:?Missing webhook key}
+      SOLAR_MONITORING: ${SOLAR_MONITORING:-false}
+    volumes:
+      - workflows:/home/node/.n8n
+      - ./scripts:/srv/scripts:ro
+      - ./automation:/srv/automation:ro
+    tmpfs: [/tmp:mode=1777]
+  n8n:
+    <<: *n8n
+    restart: unless-stopped
+    environment:
+      <<: *n8n-env
+      N8N_DISABLE_UI: "true"
+      N8N_PUBLIC_API_DISABLED: "true"
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  ui:
+    <<: *python
+    entrypoint: ["python", "scripts/wait_webhook.py"]
+    command: ["python", "-m", "streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false", "--client.showErrorDetails=none", "--theme.base=light"]
+    environment:
+      SOLAR_API_URL: http://api:8000
+      SOLAR_WEBHOOK_URL: http://n8n:5678/webhook/solar-analysis
+      SOLAR_API_KEY: ${SOLAR_API_KEY:?Missing service key}
+      SOLAR_WEBHOOK_KEY: ${SOLAR_WEBHOOK_KEY:?Missing webhook key}
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      n8n:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+volumes:
+  alerts:
+  workflows:

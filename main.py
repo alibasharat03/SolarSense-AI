@@ -4,84 +4,86 @@ from tools.prediction_tool import predict_power
 from tools.anomaly_tool import detect_anomaly
 from llm.client import generate_response
 
-# 1. Simulated sensor readings
 
-irradiation = 0.8
-ambient_temperature = 30.0
-module_temperature = 45.0
-actual_ac_power = 200.0
+if __name__ == "__main__":
+    # 1. Simulated sensor readings
 
-# 2. Execute ML prediction tool
+    irradiation = 0.8
+    ambient_temperature = 30.0
+    module_temperature = 45.0
+    actual_ac_power = 200.0
 
-prediction = predict_power(
-    irradiation,
-    ambient_temperature,
-    module_temperature
-)
+    # 2. Execute ML prediction tool
 
-# 3. Execute ML anomaly detection tool
+    prediction = predict_power(
+        irradiation,
+        ambient_temperature,
+        module_temperature
+    )
 
-anomaly = detect_anomaly(
-    irradiation,
-    ambient_temperature,
-    module_temperature,
-    actual_ac_power
-)
+    # 3. Execute ML anomaly detection tool
 
-# 4. Calculate performance metrics
+    anomaly = detect_anomaly(
+        irradiation,
+        ambient_temperature,
+        module_temperature,
+        actual_ac_power
+    )
 
-expected_power = prediction["expected_ac_power"]
+    # 4. Calculate performance metrics
 
-report = {
-    "prediction": prediction,
-    "anomaly_detection": anomaly,
-    "power_residual": round(
-        actual_ac_power - expected_power, 2
-    ),
-    "power_shortfall_percentage": round(
-        max(0, expected_power - actual_ac_power)
-        / expected_power * 100, 2
-    ) if expected_power > 0 else None
-}
+    expected_power = prediction["expected_ac_power"]
 
-# 5. Define system prompt
+    report = {
+        "prediction": prediction,
+        "anomaly_detection": anomaly,
+        "power_residual": round(
+            actual_ac_power - expected_power, 2
+        ),
+        "power_shortfall_percentage": round(
+            max(0, expected_power - actual_ac_power)
+            / expected_power * 100, 2
+        ) if expected_power > 0 else None
+    }
 
-system_prompt = """
-You are an intelligent solar power plant
-monitoring assistant.
+    # 5. Define system prompt
 
-Analyze the machine learning results provided.
+    system_prompt = """
+    You are an intelligent solar power plant
+    monitoring assistant.
 
-Explain:
-1. Operational status
-2. Power generation performance
-3. Possible causes of underperformance
-4. Recommended investigation steps
+    Analyze the machine learning results provided.
 
-Do not invent sensor readings.
-Distinguish possible causes from confirmed faults.
-Recommend only safe, non-invasive checks.
-"""
+    Explain:
+    1. Operational status
+    2. Power generation performance
+    3. Possible causes of underperformance
+    4. Recommended investigation steps
 
-# 6. Inject ML results into the user prompt
+    Do not invent sensor readings.
+    Distinguish possible causes from confirmed faults.
+    Recommend only safe, non-invasive checks.
+    """
 
-user_prompt = f"""
-Analyze the following machine learning results:
+    # 6. Inject ML results into the user prompt
 
-{json.dumps(report, indent=4)}
-"""
+    user_prompt = f"""
+    Analyze the following machine learning results:
 
-# 7. Send the report to Gemini
+    {json.dumps(report, indent=4)}
+    """
 
-response = generate_response(
-    system_prompt,
-    user_prompt
-)
+    # 7. Send the report to Gemini
 
-# 8. Display results
+    response = generate_response(
+        system_prompt,
+        user_prompt
+    )
 
-print("\n===== MACHINE LEARNING RESULTS =====")
-print(json.dumps(report, indent=4))
+    # 8. Display results
 
-print("\n===== AI ANALYSIS =====")
-print(response)
+    print("\n===== MACHINE LEARNING RESULTS =====")
+    print(json.dumps(report, indent=4))
+
+    print("\n===== AI ANALYSIS =====")
+    print(response)

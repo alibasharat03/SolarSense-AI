@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#168a52" />
+    <title>SolarSense AI · Plant dashboard</title>
+    <link rel="stylesheet" href="./app.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23158b54' rx='8'/%3E%3Cpath d='M18 3 6 19h9l-1 10 12-16h-9Z' fill='white'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body style="margin: 0; background: #f6f8fa">
+    <div id="solar">
+      <p role="status" style="font: 16px system-ui; padding: 30px">
+        Loading historical plant readings…
+      </p>
+    </div>
+    <script type="module">
+      import { mount } from "./app.js";
+      const root = document.querySelector("#solar");
+      try {
+        const r = await fetch("./demo.json");
+        if (!r.ok) throw Error("Dataset unavailable");
+        const data = await r.json();
+        try {
+          const status = await fetch("./api/assistant/status", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000),
+          });
+          if (status.ok) {
+            const { mode } = await status.json();
+            if (["gemini", "signin", "local"].includes(mode)) data.mode = mode;
+          }
+        } catch {
+          // The exported static dashboard also works without an API.
+        }
+        data.openAssistant = location.hash === "#assistant";
+        mount(root, data);
+      } catch (e) {
+        root.textContent =
+          "Could not load the solar data. Refresh the page to try again.";
+        console.error(e);
+      }
+    </script>
+  </body>
+</html>

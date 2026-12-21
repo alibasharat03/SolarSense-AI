@@ -1,16 +1,14 @@
 
-import pandas as pd
-import numpy as np
-import joblib
-
+import hashlib
+import json
 from pathlib import Path
-from sklearn.linear_model import LinearRegression
+
+import joblib
+import numpy as np
+import pandas as pd
 from sklearn.ensemble import IsolationForest
-from sklearn.metrics import (
-    mean_absolute_error,
-    mean_squared_error,
-    r2_score
-)
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 # ==========================================
 # 1. PROJECT CONFIGURATION
@@ -203,6 +201,13 @@ joblib.dump(
     anomaly_model,
     MODELS_DIR / "isolation_forest.joblib"
 )
+
+# Regenerate checksums only for artifacts created by this training run.
+manifest = {
+    name: hashlib.sha256((MODELS_DIR / name).read_bytes()).hexdigest()
+    for name in ("isolation_forest.joblib", "regression.joblib")
+}
+(MODELS_DIR / "sha256.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 # Save analysis results for the AI application
 test.to_csv(
