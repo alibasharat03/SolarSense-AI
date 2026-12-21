@@ -17,7 +17,7 @@ for _ in range(60):
             raise SystemExit(
                 f"Unexpected webhook status {status}. Check header authentication."
             )
-    except requests.ConnectionError:
+    except (requests.ConnectionError, requests.Timeout):
         pass
     time.sleep(1)
 else:
